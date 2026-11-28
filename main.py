@@ -30,7 +30,19 @@ def main() -> int:
     os.makedirs(output_dir, exist_ok=True)
 
     destination = os.path.join(output_dir, "entry.png")
-    shutil.copyfile(source, destination)
+    # Copy atomically: write to a temporary file in the output directory
+    # first, then rename it into place, so an interrupted or failed run
+    # never leaves a partial entry.png behind.
+    tmp_destination = destination + ".tmp"
+    try:
+        shutil.copyfile(source, tmp_destination)
+        os.replace(tmp_destination, destination)
+    except BaseException:
+        try:
+            os.unlink(tmp_destination)
+        except OSError:
+            pass
+        raise
     return 0
 
 
